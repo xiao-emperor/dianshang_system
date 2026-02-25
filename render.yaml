@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: pixelcommerce-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node src/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: FRONTEND_URL
+        value: https://pixelcommerce-admin.netlify.app
+      - key: JWT_SECRET
+        generateValue: true
