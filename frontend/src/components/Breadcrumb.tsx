@@ -9,30 +9,34 @@ const routeNames: Record<string, string> = {
   community: '社区',
   create: '发布',
   profile: '个人中心',
+  notifications: '消息通知',
+  roles: '角色管理',
+  settings: '系统设置',
+  moderator: '版主后台',
+  audit: '内容审核',
+  gamification: '社区中心',
 };
 
 export default function Breadcrumb() {
   const location = useLocation();
   const segments = location.pathname.split('/').filter(Boolean);
 
-  if (segments.length <= 1) return null;
-
   return (
-    <nav className="flex items-center gap-1.5 text-sm text-[hsl(var(--muted-foreground))] mb-4">
-      <Link to="/" className="hover:text-[hsl(var(--foreground))] transition-colors">
-        <Home size={14} />
+    <nav className="flex items-center gap-1.5 text-xs mb-0">
+      <Link to="/dashboard" className="text-gray-400 hover:text-gray-600 transition-colors">
+        <Home size={13} />
       </Link>
       {segments.map((seg, i) => {
         const path = '/' + segments.slice(0, i + 1).join('/');
         const isLast = i === segments.length - 1;
-        const label = routeNames[seg] || (seg.match(/^\d+$/) ? `#${seg}` : seg);
+        const label = routeNames[seg] || (seg.match(/^\d+$/) ? `详情 #${seg}` : seg);
         return (
           <span key={path} className="flex items-center gap-1.5">
-            <ChevronRight size={12} />
+            <ChevronRight size={11} className="text-gray-300" />
             {isLast ? (
-              <span className="text-[hsl(var(--foreground))] font-medium">{label}</span>
+              <span className="text-gray-600 font-medium">{label}</span>
             ) : (
-              <Link to={path} className="hover:text-[hsl(var(--foreground))] transition-colors">{label}</Link>
+              <Link to={path} className="text-gray-400 hover:text-gray-600 transition-colors">{label}</Link>
             )}
           </span>
         );

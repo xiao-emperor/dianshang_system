@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import ReactEChartsCore from 'echarts-for-react';
 import api from '@/lib/api';
-import type { DashboardStats } from '@/types';
 import { useToast } from '@/components/ui/toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import {
   Users, Package, ShoppingCart, MessageSquare, DollarSign,
-  TrendingUp, TrendingDown, ArrowUpRight, ArrowRight, ArrowLeft,
-  Target, ChevronDown
+  TrendingUp, TrendingDown, ArrowRight, ArrowLeft,
+  Repeat, Target, BarChart3, Activity, UserPlus
 } from 'lucide-react';
 
 const statusLabels: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'success' | 'warning' }> = {
@@ -19,31 +18,23 @@ const statusLabels: Record<string, { label: string; variant: 'default' | 'second
   cancelled: { label: '已取消', variant: 'destructive' },
 };
 
-// ── Stat Card (matches screenshot style) ──────────────────────────────
-function StatCard({ title, subtitle, value, icon, iconBg, trend, trendUp = true }: {
-  title: string; subtitle: string; value: string | number;
+// ── Stat Card ────────────────────────────────────────────────────────
+function StatCard({ title, value, icon, iconBg, trend, trendUp = true }: {
+  title: string; value: string | number;
   icon: React.ReactNode; iconBg: string;
   trend?: string; trendUp?: boolean;
 }) {
   return (
-    <div className="bg-white rounded-2xl p-5 hover:shadow-lg hover:shadow-gray-100/80 transition-all duration-300 border border-gray-100 min-w-[200px]">
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <p className="text-sm font-medium text-gray-500">{title}</p>
-          <p className="text-[11px] text-gray-400 mt-0.5">{subtitle}</p>
-        </div>
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${iconBg}`}>
-          {icon}
-        </div>
+    <div className="bg-white rounded-2xl p-5 hover:shadow-lg hover:shadow-gray-100/80 transition-all duration-300 border border-gray-100 min-w-[180px] flex-1">
+      <div className="flex items-start justify-between mb-3">
+        <p className="text-sm font-medium text-gray-500">{title}</p>
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${iconBg}`}>{icon}</div>
       </div>
-      <div className="flex items-end gap-3">
+      <div className="flex items-end gap-2">
         <p className="text-2xl font-bold text-gray-900">{value}</p>
         {trend && (
-          <span className={`flex items-center text-xs font-semibold px-1.5 py-0.5 rounded-md mb-1 ${
-            trendUp ? 'text-emerald-600 bg-emerald-50' : 'text-red-500 bg-red-50'
-          }`}>
-            {trendUp ? <TrendingUp size={11} className="mr-0.5" /> : <TrendingDown size={11} className="mr-0.5" />}
-            {trend}
+          <span className={`flex items-center text-[11px] font-semibold px-1.5 py-0.5 rounded-md mb-0.5 ${trendUp ? 'text-emerald-600 bg-emerald-50' : 'text-red-500 bg-red-50'}`}>
+            {trendUp ? <TrendingUp size={10} className="mr-0.5" /> : <TrendingDown size={10} className="mr-0.5" />}{trend}
           </span>
         )}
       </div>
@@ -51,376 +42,292 @@ function StatCard({ title, subtitle, value, icon, iconBg, trend, trendUp = true 
   );
 }
 
+// ── Metric Card (conversion / repurchase) ────────────────────────────
+function MetricCard({ label, value, unit, icon, color }: {
+  label: string; value: number; unit: string; icon: React.ReactNode; color: string;
+}) {
+  return (
+    <div className="bg-white rounded-2xl p-5 border border-gray-100">
+      <div className="flex items-center gap-3 mb-3">
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${color}`}>{icon}</div>
+        <p className="text-sm font-medium text-gray-500">{label}</p>
+      </div>
+      <p className="text-2xl font-bold text-gray-900">{value}<span className="text-sm font-medium text-gray-400 ml-1">{unit}</span></p>
+    </div>
+  );
+}
+
+const weekDays = ['周日','周一','周二','周三','周四','周五','周六'];
+const hours = Array.from({length:24},(_,i)=>`${i}:00`);
+
 export default function Dashboard() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
-    api.get('/dashboard/stats').then(res => {
-      setStats(res.data);
-    }).catch(() => {
-      toast({ type: 'error', title: '加载仪表盘数据失败' });
-    }).finally(() => setLoading(false));
+    api.get('/dashboard/stats').then(res => setStats(res.data))
+      .catch(() => toast({ type: 'error', title: '加载仪表盘数据失败' }))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) return (
     <div className="space-y-6">
-      <Skeleton className="h-7 w-24" />
-      <div className="flex gap-4 overflow-hidden">
-        {[1, 2, 3, 4, 5].map(i => (
-          <div key={i} className="bg-white rounded-2xl p-5 min-w-[200px] flex-1 space-y-3 border border-gray-100">
-            <div className="flex justify-between"><Skeleton className="h-4 w-20" /><Skeleton className="w-10 h-10 rounded-xl" /></div>
-            <Skeleton className="h-7 w-28" />
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Skeleton className="lg:col-span-2 h-[420px] rounded-2xl" />
-        <Skeleton className="h-[420px] rounded-2xl" />
-      </div>
+      <div className="flex gap-4">{[1,2,3,4,5].map(i=><Skeleton key={i} className="h-28 flex-1 rounded-2xl min-w-[180px]" />)}</div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><Skeleton className="lg:col-span-2 h-[400px] rounded-2xl" /><Skeleton className="h-[400px] rounded-2xl" /></div>
     </div>
   );
   if (!stats) return <div className="text-center text-gray-400 py-20">加载失败，请刷新重试</div>;
 
-  // ── Chart: Sales Analytics (matches screenshot area chart) ──────────
-  const salesAnalyticOption = {
-    tooltip: {
-      trigger: 'axis' as const,
-      backgroundColor: '#fff',
-      borderColor: '#e5e7eb',
-      borderWidth: 1,
-      textStyle: { color: '#374151', fontSize: 12 },
-      axisPointer: { type: 'cross' as const, crossStyle: { color: '#d1d5db' } }
-    },
-    grid: { left: '2%', right: '3%', bottom: '8%', top: '10%', containLabel: true },
-    xAxis: {
-      type: 'category' as const,
-      data: stats.recentDays.days,
-      axisLine: { lineStyle: { color: '#e5e7eb' } },
-      axisLabel: { color: '#9ca3af', fontSize: 11 },
-      axisTick: { show: false },
-    },
-    yAxis: {
-      type: 'value' as const,
-      splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' as const } },
-      axisLabel: { color: '#9ca3af', fontSize: 11, formatter: (v: number) => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v },
-      axisLine: { show: false },
-      axisTick: { show: false },
-    },
-    series: [{
-      type: 'line',
-      smooth: true,
-      data: stats.recentDays.sales,
-      symbol: 'circle',
-      symbolSize: 6,
-      itemStyle: { color: '#10b981', borderWidth: 2, borderColor: '#fff' },
-      lineStyle: { width: 3, color: '#10b981' },
-      areaStyle: {
-        color: {
-          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-          colorStops: [
-            { offset: 0, color: 'rgba(16,185,129,0.25)' },
-            { offset: 0.5, color: 'rgba(16,185,129,0.08)' },
-            { offset: 1, color: 'rgba(16,185,129,0)' }
-          ]
-        }
-      },
-    }]
-  };
+  // ── shared chart styles ───────────────────────────────────────────
+  const axisStyle = { axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#9ca3af', fontSize: 11 }, axisTick: { show: false } };
+  const splitStyle = { splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' as const } }, axisLabel: { color: '#9ca3af', fontSize: 11 }, axisLine: { show: false }, axisTick: { show: false } };
+  const gridBase = { left: '3%', right: '4%', bottom: '12%', top: '10%', containLabel: true };
 
-  // ── Chart: Order Status Pie ─────────────────────────────────────────
-  const orderPieOption = {
-    tooltip: { trigger: 'item' as const },
-    legend: { bottom: '0%', textStyle: { fontSize: 11, color: '#6b7280' } },
-    color: ['#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#ef4444'],
-    series: [{
-      type: 'pie', radius: ['50%', '75%'], avoidLabelOverlap: false, center: ['50%', '42%'],
-      label: { show: false },
-      emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
-      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 3 },
-      data: stats.orderByStatus.map(s => ({
-        name: statusLabels[s.status]?.label || s.status,
-        value: s.count
-      }))
-    }]
-  };
-
-  // ── Chart: Monthly ──────────────────────────────────────────────────
-  const monthlyOption = {
-    tooltip: { trigger: 'axis' as const },
-    legend: { data: ['月营收', '月订单'], bottom: 0, textStyle: { fontSize: 11, color: '#6b7280' } },
-    grid: { left: '3%', right: '4%', bottom: '14%', top: '10%', containLabel: true },
-    xAxis: {
-      type: 'category' as const, data: stats.monthly.months,
-      axisLine: { lineStyle: { color: '#e5e7eb' } },
-      axisLabel: { color: '#9ca3af', fontSize: 11 }, axisTick: { show: false }
-    },
+  // ── 1. Sales Trend (7 days) ───────────────────────────────────────
+  const salesTrendOpt = {
+    tooltip: { trigger: 'axis' as const, backgroundColor: '#fff', borderColor: '#e5e7eb', borderWidth: 1, textStyle: { color: '#374151', fontSize: 12 } },
+    legend: { data: ['销售额','订单数'], bottom: 0, textStyle: { fontSize: 11, color: '#6b7280' } },
+    grid: gridBase,
+    xAxis: { type: 'category' as const, data: stats.recentDays.days, ...axisStyle },
     yAxis: [
-      { type: 'value' as const, splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' as const } }, axisLabel: { color: '#9ca3af', fontSize: 11 }, axisLine: { show: false } },
-      { type: 'value' as const, splitLine: { show: false }, axisLabel: { color: '#9ca3af', fontSize: 11 }, axisLine: { show: false } }
+      { type: 'value' as const, ...splitStyle, axisLabel: { ...splitStyle.axisLabel, formatter: (v:number) => v>=1000?`${(v/1000).toFixed(0)}k`:String(v) } },
+      { type: 'value' as const, ...splitStyle, splitLine: { show: false } },
     ],
     series: [
-      {
-        name: '月营收', type: 'bar', data: stats.monthly.revenue,
-        itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#34d399' }, { offset: 1, color: '#10b981' }] }, borderRadius: [6, 6, 0, 0] },
-        barMaxWidth: 20,
-      },
-      {
-        name: '月订单', type: 'line', yAxisIndex: 1, smooth: true, data: stats.monthly.orders,
-        itemStyle: { color: '#f59e0b' }, lineStyle: { width: 2.5 }, symbol: 'circle', symbolSize: 5
-      }
+      { name: '销售额', type: 'line', smooth: true, data: stats.recentDays.sales, symbol: 'circle', symbolSize: 6,
+        itemStyle: { color: '#10b981' }, lineStyle: { width: 3 },
+        areaStyle: { color: { type: 'linear', x:0,y:0,x2:0,y2:1, colorStops: [{offset:0,color:'rgba(16,185,129,0.2)'},{offset:1,color:'rgba(16,185,129,0)'}] } } },
+      { name: '订单数', type: 'bar', yAxisIndex: 1, data: stats.recentDays.orders,
+        itemStyle: { color: 'rgba(99,102,241,0.15)', borderRadius: [4,4,0,0] }, barMaxWidth: 18 },
     ]
   };
 
-  // Income / Expenses / Balance
-  const income = stats.totalRevenue;
-  const expenses = Math.round(income * 0.48);
-  const balance = income + Math.round(income * 0.3);
+  // ── 2. User Growth (30 days) ──────────────────────────────────────
+  const ug = stats.userGrowth || [];
+  const userGrowthOpt = {
+    tooltip: { trigger: 'axis' as const },
+    legend: { data: ['新增用户','累计用户'], bottom: 0, textStyle: { fontSize: 11, color: '#6b7280' } },
+    grid: gridBase,
+    xAxis: { type: 'category' as const, data: ug.map((u:any)=>u.date), ...axisStyle, axisLabel: { ...axisStyle.axisLabel, interval: 4 } },
+    yAxis: [
+      { type: 'value' as const, ...splitStyle },
+      { type: 'value' as const, ...splitStyle, splitLine: { show: false } },
+    ],
+    series: [
+      { name: '新增用户', type: 'bar', data: ug.map((u:any)=>u.newUsers),
+        itemStyle: { color: { type:'linear',x:0,y:0,x2:0,y2:1, colorStops:[{offset:0,color:'#a78bfa'},{offset:1,color:'#7c3aed'}] }, borderRadius: [4,4,0,0] }, barMaxWidth: 12 },
+      { name: '累计用户', type: 'line', yAxisIndex: 1, smooth: true, data: ug.map((u:any)=>u.cumulative),
+        itemStyle: { color: '#f59e0b' }, lineStyle: { width: 2.5, type: 'dashed' as const }, symbol: 'none' },
+    ]
+  };
+
+  // ── 3. Top 10 Sales Ranking (horizontal bar) ──────────────────────
+  const tp = (stats.topProducts || []).slice(0,10).reverse();
+  const top10Opt = {
+    tooltip: { trigger: 'axis' as const, formatter: (p:any) => `${p[0].name}<br/>销售额: ¥${Number(p[0].value).toLocaleString()}` },
+    grid: { left: '3%', right: '8%', bottom: '3%', top: '3%', containLabel: true },
+    xAxis: { type: 'value' as const, ...splitStyle, axisLabel: { ...splitStyle.axisLabel, formatter: (v:number) => v>=10000?`${(v/10000).toFixed(0)}w`:v>=1000?`${(v/1000).toFixed(0)}k`:String(v) } },
+    yAxis: { type: 'category' as const, data: tp.map((p:any)=>p.name), ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, width: 80, overflow: 'truncate' as const } },
+    series: [{
+      type: 'bar', data: tp.map((p:any)=>p.total_revenue), barMaxWidth: 16,
+      itemStyle: { borderRadius: [0,6,6,0], color: (params:any) => {
+        const colors = ['#10b981','#14b8a6','#06b6d4','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e'];
+        return colors[params.dataIndex % colors.length];
+      }},
+      label: { show: true, position: 'right' as const, fontSize: 10, color: '#6b7280', formatter: (p:any) => `¥${Number(p.value).toLocaleString()}` }
+    }]
+  };
+
+  // ── 4. Category Sales Pie ─────────────────────────────────────────
+  const cs = stats.categorySales || [];
+  const catPieOpt = {
+    tooltip: { trigger: 'item' as const, formatter: (p:any) => `${p.name}<br/>¥${Number(p.value).toLocaleString()} (${p.percent}%)` },
+    legend: { bottom: 0, textStyle: { fontSize: 11, color: '#6b7280' } },
+    color: ['#10b981','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4'],
+    series: [{
+      type: 'pie', radius: ['45%','72%'], center: ['50%','42%'], avoidLabelOverlap: false,
+      label: { show: false }, emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
+      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 3 },
+      data: cs.map((c:any) => ({ name: c.category, value: c.revenue }))
+    }]
+  };
+
+  // ── 5. Monthly YoY comparison ─────────────────────────────────────
+  const mo = stats.monthly || {};
+  const monthlyCompOpt = {
+    tooltip: { trigger: 'axis' as const },
+    legend: { data: ['今年营收','去年营收','环比增长%'], bottom: 0, textStyle: { fontSize: 11, color: '#6b7280' } },
+    grid: gridBase,
+    xAxis: { type: 'category' as const, data: mo.months || [], ...axisStyle },
+    yAxis: [
+      { type: 'value' as const, ...splitStyle, axisLabel: { ...splitStyle.axisLabel, formatter: (v:number) => v>=10000?`${(v/10000).toFixed(0)}w`:v>=1000?`${(v/1000).toFixed(0)}k`:String(v) } },
+      { type: 'value' as const, ...splitStyle, splitLine: { show: false }, axisLabel: { ...splitStyle.axisLabel, formatter: (v:number) => `${v}%` } },
+    ],
+    series: [
+      { name: '今年营收', type: 'bar', data: mo.revenue || [], barMaxWidth: 16,
+        itemStyle: { color: { type:'linear',x:0,y:0,x2:0,y2:1, colorStops:[{offset:0,color:'#34d399'},{offset:1,color:'#10b981'}] }, borderRadius: [4,4,0,0] } },
+      { name: '去年营收', type: 'bar', data: mo.prevRevenue || [], barMaxWidth: 16,
+        itemStyle: { color: 'rgba(156,163,175,0.3)', borderRadius: [4,4,0,0] } },
+      { name: '环比增长%', type: 'line', yAxisIndex: 1, smooth: true, data: mo.momRevenue || [],
+        itemStyle: { color: '#f59e0b' }, lineStyle: { width: 2 }, symbol: 'circle', symbolSize: 5 },
+    ]
+  };
+
+  // ── 6. Heatmap ────────────────────────────────────────────────────
+  const hm = stats.heatmapData || [];
+  const hmMax = Math.max(...hm.map((d:number[])=>d[2]), 1);
+  const heatmapOpt = {
+    tooltip: { formatter: (p:any) => `${weekDays[p.value[1]]} ${hours[p.value[0]]}<br/>订单数: ${p.value[2]}` },
+    grid: { left: '10%', right: '8%', bottom: '12%', top: '5%' },
+    xAxis: { type: 'category' as const, data: hours, ...axisStyle, axisLabel: { ...axisStyle.axisLabel, interval: 2 } },
+    yAxis: { type: 'category' as const, data: weekDays, ...axisStyle },
+    visualMap: { min: 0, max: hmMax, calculable: true, orient: 'horizontal' as const, left: 'center', bottom: 0,
+      inRange: { color: ['#f0fdf4','#86efac','#22c55e','#15803d','#052e16'] },
+      textStyle: { color: '#9ca3af', fontSize: 10 } },
+    series: [{ type: 'heatmap', data: hm, label: { show: false },
+      itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 3 },
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.15)' } } }]
+  };
+
+  // ── 7. Funnel ─────────────────────────────────────────────────────
+  const fn = stats.funnel || [];
+  const funnelOpt = {
+    tooltip: { trigger: 'item' as const, formatter: (p:any) => `${p.name}: ${Number(p.value).toLocaleString()}` },
+    color: ['#10b981','#14b8a6','#3b82f6','#6366f1','#8b5cf6'],
+    series: [{
+      type: 'funnel', left: '10%', right: '10%', top: '8%', bottom: '8%', width: '80%',
+      min: 0, max: fn[0]?.value || 100, minSize: '15%', maxSize: '100%',
+      sort: 'descending' as const, gap: 4,
+      label: { show: true, position: 'inside' as const, fontSize: 12, color: '#fff',
+        formatter: (p:any) => `${p.name}\n${Number(p.value).toLocaleString()}` },
+      emphasis: { label: { fontSize: 14 } },
+      itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 },
+      data: fn,
+    }]
+  };
+
+  // ── 8. Order Status Pie ───────────────────────────────────────────
+  const orderPieOpt = {
+    tooltip: { trigger: 'item' as const },
+    legend: { bottom: 0, textStyle: { fontSize: 11, color: '#6b7280' } },
+    color: ['#f59e0b','#3b82f6','#8b5cf6','#10b981','#ef4444'],
+    series: [{
+      type: 'pie', radius: ['45%','72%'], center: ['50%','42%'], avoidLabelOverlap: false,
+      label: { show: false }, emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
+      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 3 },
+      data: (stats.orderByStatus||[]).map((s:any) => ({ name: statusLabels[s.status]?.label || s.status, value: s.count }))
+    }]
+  };
+
+  const conv = stats.conversion || {};
 
   return (
     <div className="space-y-6">
-      {/* ── Header ──────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-900">Overview</h1>
+      {/* ── Stat Cards ─────────────────────────────────────── */}
+      <div className="flex gap-4 overflow-x-auto pb-1 scrollbar-hide">
+        <StatCard title="总营收" value={`¥${stats.totalRevenue.toLocaleString()}`} icon={<DollarSign size={18} className="text-emerald-600" />} iconBg="bg-emerald-50" trend="11%" trendUp />
+        <StatCard title="总订单" value={stats.orderCount.toLocaleString()} icon={<ShoppingCart size={18} className="text-blue-600" />} iconBg="bg-blue-50" trend="8%" trendUp />
+        <StatCard title="总用户" value={stats.userCount.toLocaleString()} icon={<Users size={18} className="text-purple-600" />} iconBg="bg-purple-50" trend="5%" trendUp />
+        <StatCard title="总商品" value={stats.productCount.toLocaleString()} icon={<Package size={18} className="text-amber-600" />} iconBg="bg-amber-50" trend="3%" trendUp />
+        <StatCard title="社区帖子" value={stats.postCount.toLocaleString()} icon={<MessageSquare size={18} className="text-rose-500" />} iconBg="bg-rose-50" trend="23%" trendUp />
       </div>
 
-      {/* ── Stat Cards (horizontal scroll on small screens) ──── */}
-      <div className="flex gap-4 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
-        <StatCard
-          title="Total Revenue" subtitle="Last 30 days"
-          value={`¥${stats.totalRevenue.toLocaleString()}`}
-          icon={<DollarSign size={20} className="text-emerald-600" />} iconBg="bg-emerald-50"
-          trend="11%" trendUp
-        />
-        <StatCard
-          title="Total Order" subtitle="Last 30 days"
-          value={stats.orderCount.toLocaleString()}
-          icon={<ShoppingCart size={20} className="text-blue-600" />} iconBg="bg-blue-50"
-          trend="11%" trendUp
-        />
-        <StatCard
-          title="Total Customer" subtitle="Last 30 days"
-          value={stats.userCount.toLocaleString()}
-          icon={<Users size={20} className="text-purple-600" />} iconBg="bg-purple-50"
-          trend="17%" trendUp={false}
-        />
-        <StatCard
-          title="Total Products" subtitle="Last 30 days"
-          value={stats.productCount.toLocaleString()}
-          icon={<Package size={20} className="text-amber-600" />} iconBg="bg-amber-50"
-          trend="5%" trendUp
-        />
-        <StatCard
-          title="Community" subtitle="Total posts"
-          value={stats.postCount.toLocaleString()}
-          icon={<MessageSquare size={20} className="text-rose-500" />} iconBg="bg-rose-50"
-          trend="23%" trendUp
-        />
+      {/* ── Conversion Metrics ─────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard label="用户转化率" value={conv.conversionRate || 0} unit="%" icon={<Target size={18} className="text-emerald-600" />} color="bg-emerald-50" />
+        <MetricCard label="复购率" value={conv.repurchaseRate || 0} unit="%" icon={<Repeat size={18} className="text-blue-600" />} color="bg-blue-50" />
+        <MetricCard label="客单价" value={conv.avgOrderValue || 0} unit="¥" icon={<BarChart3 size={18} className="text-purple-600" />} color="bg-purple-50" />
+        <MetricCard label="人均订单" value={conv.avgOrdersPerUser || 0} unit="单" icon={<Activity size={18} className="text-amber-600" />} color="bg-amber-50" />
       </div>
 
-      {/* ── Sales Analytics + Sales Target ──────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Sales Analytics */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-6">
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="text-lg font-bold text-gray-900">Sales Analytic</h3>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-400">Sort by</span>
-              <button className="flex items-center gap-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors">
-                <span>Last 7 days</span>
-                <ChevronDown size={13} />
-              </button>
-            </div>
-          </div>
-
-          {/* Summary stats row */}
-          <div className="flex gap-8 mb-4">
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Income</p>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-gray-900">¥{income.toLocaleString()}</span>
-                <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                  <TrendingUp size={10} /> +0.05%
-                </span>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Expenses</p>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-gray-900">¥{expenses.toLocaleString()}</span>
-                <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                  <TrendingUp size={10} /> +0.03%
-                </span>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Balance</p>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-gray-900">¥{balance.toLocaleString()}</span>
-                <span className="text-[10px] font-semibold text-red-500 bg-red-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                  <TrendingDown size={10} /> -0.05%
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <ReactEChartsCore option={salesAnalyticOption} style={{ height: 280 }} />
-        </div>
-
-        {/* Sales Target */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col">
-          <h3 className="text-lg font-bold text-gray-900 mb-6">Sales Target</h3>
-
-          {/* Daily Target */}
-          <div className="flex-1 flex flex-col justify-center space-y-8">
-            <div className="flex items-center gap-4">
-              <div className="w-3 h-3 rounded-full bg-gray-300" />
-              <div className="flex-1">
-                <p className="text-xs text-gray-400 mb-1">Daily Target</p>
-                <div className="flex items-center gap-2">
-                  <TrendingDown size={16} className="text-red-500" />
-                  <span className="text-2xl font-bold text-gray-900">650</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Monthly Target */}
-            <div className="flex items-center gap-4">
-              <div className="w-3 h-3 rounded-full bg-emerald-400" />
-              <div className="flex-1">
-                <p className="text-xs text-gray-400 mb-1">Monthly Target</p>
-                <div className="flex items-center gap-2">
-                  <TrendingUp size={16} className="text-emerald-500" />
-                  <span className="text-2xl font-bold text-gray-900">¥{Math.round(stats.totalRevenue * 0.8).toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Progress */}
-            <div>
-              <div className="flex justify-between text-xs text-gray-400 mb-2">
-                <span>Target Progress</span>
-                <span className="font-medium text-emerald-600">72%</span>
-              </div>
-              <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style={{ width: '72%' }} />
-              </div>
-            </div>
-          </div>
-
-          {/* Order Pie */}
-          <div className="mt-4 pt-4 border-t border-gray-50">
-            <p className="text-xs font-medium text-gray-500 mb-2">Order Status</p>
-            <ReactEChartsCore option={orderPieOption} style={{ height: 180 }} />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Top Selling Products ────────────────────────────── */}
-      {stats.topProducts && stats.topProducts.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-6">
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="text-lg font-bold text-gray-900">Top Selling Products</h3>
-            <div className="flex items-center gap-2">
-              <button className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 transition-colors">
-                <ArrowLeft size={14} />
-              </button>
-              <button className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-gray-50 transition-colors">
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
-          <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-            {stats.topProducts.map((p: any, i: number) => (
-              <div key={i} className="min-w-[160px] flex-shrink-0">
-                <div className="aspect-square bg-gray-50 rounded-2xl flex items-center justify-center mb-3 border border-gray-100 overflow-hidden group">
-                  <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-emerald-100 to-teal-50 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Package size={28} className="text-emerald-500" />
-                  </div>
-                </div>
-                <p className="text-sm font-semibold text-gray-900 truncate">{p.name}</p>
-                <p className="text-xs text-gray-400">{p.total_sold} Pcs</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── Charts Row: Category + Monthly ─────────────────── */}
+      {/* ── Row: Sales Trend + User Growth ─────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Category Bar */}
         <div className="bg-white rounded-2xl border border-gray-100 p-6">
-          <h3 className="text-base font-bold text-gray-900 mb-4">Product Categories</h3>
-          <ReactEChartsCore option={{
-            tooltip: { trigger: 'axis' as const },
-            grid: { left: '3%', right: '4%', bottom: '3%', top: '8%', containLabel: true },
-            xAxis: {
-              type: 'category' as const, data: stats.productByCategory.map((c: any) => c.category),
-              axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#9ca3af', fontSize: 11 }, axisTick: { show: false }
-            },
-            yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#f3f4f6', type: 'dashed' } }, axisLabel: { color: '#9ca3af', fontSize: 11 }, axisLine: { show: false } },
-            series: [{
-              type: 'bar', data: stats.productByCategory.map((c: any) => c.count),
-              itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#34d399' }, { offset: 1, color: '#10b981' }] }, borderRadius: [8, 8, 0, 0] },
-              barMaxWidth: 36,
-            }]
-          }} style={{ height: 280 }} />
+          <h3 className="text-base font-bold text-gray-900 mb-1">销售趋势</h3>
+          <p className="text-xs text-gray-400 mb-4">近 7 天销售额与订单数</p>
+          <ReactEChartsCore option={salesTrendOpt} style={{ height: 300 }} />
         </div>
-
-        {/* Monthly Revenue + Orders */}
         <div className="bg-white rounded-2xl border border-gray-100 p-6">
-          <h3 className="text-base font-bold text-gray-900 mb-4">Monthly Revenue & Orders</h3>
-          <ReactEChartsCore option={monthlyOption} style={{ height: 280 }} />
+          <h3 className="text-base font-bold text-gray-900 mb-1">用户增长趋势</h3>
+          <p className="text-xs text-gray-400 mb-4">近 30 天新增与累计用户</p>
+          <ReactEChartsCore option={userGrowthOpt} style={{ height: 300 }} />
         </div>
       </div>
 
-      {/* ── Recent Orders ──────────────────────────────────── */}
-      {stats.recentOrders && stats.recentOrders.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+      {/* ── Row: Top 10 + Category Pie ────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 p-6">
+          <h3 className="text-base font-bold text-gray-900 mb-1">销售排行榜 Top 10</h3>
+          <p className="text-xs text-gray-400 mb-4">按销售额排序</p>
+          <ReactEChartsCore option={top10Opt} style={{ height: 380 }} />
+        </div>
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-6">
+          <h3 className="text-base font-bold text-gray-900 mb-1">分类销售占比</h3>
+          <p className="text-xs text-gray-400 mb-4">各品类营收贡献</p>
+          <ReactEChartsCore option={catPieOpt} style={{ height: 380 }} />
+        </div>
+      </div>
+
+      {/* ── Row: Monthly YoY + MoM ────────────────────────── */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6">
+        <h3 className="text-base font-bold text-gray-900 mb-1">月度同比 / 环比分析</h3>
+        <p className="text-xs text-gray-400 mb-4">今年 vs 去年营收对比 + 环比增长率</p>
+        <ReactEChartsCore option={monthlyCompOpt} style={{ height: 340 }} />
+      </div>
+
+      {/* ── Row: Heatmap + Funnel ─────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-gray-100 p-6">
+          <h3 className="text-base font-bold text-gray-900 mb-1">订单时间热力图</h3>
+          <p className="text-xs text-gray-400 mb-4">星期 × 小时 订单分布</p>
+          <ReactEChartsCore option={heatmapOpt} style={{ height: 320 }} />
+        </div>
+        <div className="bg-white rounded-2xl border border-gray-100 p-6">
+          <h3 className="text-base font-bold text-gray-900 mb-1">转化漏斗</h3>
+          <p className="text-xs text-gray-400 mb-4">浏览 → 加购 → 下单 → 支付 → 收货</p>
+          <ReactEChartsCore option={funnelOpt} style={{ height: 320 }} />
+        </div>
+      </div>
+
+      {/* ── Row: Order Status + Recent Orders ─────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="bg-white rounded-2xl border border-gray-100 p-6">
+          <h3 className="text-base font-bold text-gray-900 mb-4">订单状态分布</h3>
+          <ReactEChartsCore option={orderPieOpt} style={{ height: 280 }} />
+        </div>
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 overflow-hidden">
           <div className="px-6 py-4 flex items-center justify-between border-b border-gray-50">
-            <h3 className="text-base font-bold text-gray-900">Recent Orders</h3>
-            <button className="text-xs font-medium text-emerald-600 hover:text-emerald-700 transition-colors">
-              View All →
-            </button>
+            <h3 className="text-base font-bold text-gray-900">最新订单</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-50">
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Order No.</th>
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Date</th>
-                  <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-right text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Amount</th>
-                </tr>
-              </thead>
+              <thead><tr className="border-b border-gray-50">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase">订单号</th>
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase">客户</th>
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-gray-400 uppercase">状态</th>
+                <th className="px-6 py-3 text-right text-[11px] font-semibold text-gray-400 uppercase">金额</th>
+              </tr></thead>
               <tbody className="divide-y divide-gray-50">
-                {stats.recentOrders.map((o: any, i: number) => (
+                {(stats.recentOrders||[]).map((o:any,i:number) => (
                   <tr key={i} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-3.5 text-sm font-mono text-gray-600">{o.order_no}</td>
-                    <td className="px-6 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-                          {(o.nickname || 'U').charAt(0)}
-                        </div>
-                        <span className="text-sm font-medium text-gray-900">{o.nickname || '—'}</span>
+                    <td className="px-6 py-3 text-sm font-mono text-gray-600">{o.order_no}</td>
+                    <td className="px-6 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-[9px] font-bold">{(o.nickname||'U')[0]}</div>
+                        <span className="text-sm text-gray-900">{o.nickname||'—'}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-3.5 text-sm text-gray-500">{o.created_at?.slice(0, 10)}</td>
-                    <td className="px-6 py-3.5">
-                      <Badge variant={statusLabels[o.status]?.variant || 'secondary'}>
-                        {statusLabels[o.status]?.label || o.status}
-                      </Badge>
-                    </td>
-                    <td className="px-6 py-3.5 text-sm font-semibold text-gray-900 text-right">¥{Number(o.total_amount).toLocaleString()}</td>
+                    <td className="px-6 py-3"><Badge variant={statusLabels[o.status]?.variant||'secondary'}>{statusLabels[o.status]?.label||o.status}</Badge></td>
+                    <td className="px-6 py-3 text-sm font-semibold text-gray-900 text-right">¥{Number(o.total_amount).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -4,7 +4,8 @@ export interface User {
   nickname: string;
   avatar: string;
   email: string;
-  role: 'admin' | 'editor' | 'user';
+  role: string;
+  department: string;
   status: number;
   created_at: string;
 }
@@ -83,6 +84,36 @@ export interface InfiniteResponse<T> {
   list: T[];
   hasMore: boolean;
   nextCursor: number | null;
+}
+
+export interface Notification {
+  id: number;
+  user_id: number;
+  type: 'order_anomaly' | 'low_stock' | 'system';
+  title: string;
+  content: string;
+  ref_type: string;
+  ref_id: number | null;
+  is_read: number;
+  created_at: string;
+}
+
+export interface Message {
+  id: number;
+  from_user_id: number;
+  to_user_id: number;
+  from_nickname: string;
+  from_avatar: string;
+  title: string;
+  content: string;
+  is_read: number;
+  created_at: string;
+}
+
+export interface UnreadCount {
+  notifications: number;
+  messages: number;
+  total: number;
 }
 
 export interface DashboardStats {

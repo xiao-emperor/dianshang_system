@@ -10,8 +10,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   Heart, MessageCircle, Share2, Bookmark, Loader2,
   Image, Video, Smile, MapPin, Send, TrendingUp, Users, Flame,
-  MoreHorizontal, PenSquare, Plus
+  MoreHorizontal, PenSquare, Plus, Pin, Shield, Crown, Star, Flag
 } from 'lucide-react';
+import ReportModal from '@/components/ReportModal';
+
+const communityRoleBadge: Record<string, { label: string; icon: React.ReactNode; cls: string } | null> = {
+  admin:     { label: '管理员', icon: <Crown size={10} />, cls: 'bg-red-50 text-red-500 border-red-200' },
+  moderator: { label: '版主',   icon: <Shield size={10} />, cls: 'bg-purple-50 text-purple-500 border-purple-200' },
+  vip:       { label: 'VIP',    icon: <Star size={10} />,   cls: 'bg-amber-50 text-amber-600 border-amber-200' },
+  member:    null,
+  banned:    null,
+};
 
 // 模拟用户数据（左侧联系人 & 右侧推荐）
 const onlineUsers = [
@@ -75,6 +84,7 @@ export default function Feed() {
   const { token, user } = useAuthStore();
   const { toast } = useToast();
   const [initialLoading, setInitialLoading] = useState(true);
+  const [reportTarget, setReportTarget] = useState<{ type: 'post' | 'comment'; id: number } | null>(null);
 
   const fetchPosts = useCallback(async (cursorVal: number) => {
     if (loading) return;
@@ -247,7 +257,15 @@ export default function Feed() {
                 <Link to={`/community/${post.id}`} className="flex items-center gap-3">
                   <Avatar name={post.nickname || post.username || 'U'} />
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">{post.nickname || post.username}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-semibold text-gray-900">{post.nickname || post.username}</p>
+                      {communityRoleBadge[(post as any).community_role] && (
+                        <span className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium border ${communityRoleBadge[(post as any).community_role]!.cls}`}>
+                          {communityRoleBadge[(post as any).community_role]!.icon} {communityRoleBadge[(post as any).community_role]!.label}
+                        </span>
+                      )}
+                      {(post as any).is_pinned ? <Pin size={12} className="text-amber-500" /> : null}
+                    </div>
                     <p className="text-xs text-gray-400">{timeAgo(post.created_at)}</p>
                   </div>
                 </Link>
@@ -304,6 +322,11 @@ export default function Feed() {
                   <Share2 size={17} />
                 </button>
                 <div className="flex-1" />
+                {token && (
+                  <button onClick={() => setReportTarget({ type: 'post', id: post.id })} className="p-1.5 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="举报">
+                    <Flag size={15} />
+                  </button>
+                )}
                 <button className="p-1.5 rounded-full text-gray-400 hover:text-amber-500 hover:bg-amber-50 transition-colors">
                   <Bookmark size={17} />
                 </button>
@@ -375,6 +398,11 @@ export default function Feed() {
           <p>© 2024 EC Community</p>
         </div>
       </aside>
+
+      {/* Report Modal */}
+      {reportTarget && (
+        <ReportModal targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)} />
+      )}
     </div>
   );
 }

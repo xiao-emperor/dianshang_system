@@ -97,6 +97,11 @@ class Database {
         avatar TEXT DEFAULT '',
         email TEXT DEFAULT '',
         role TEXT DEFAULT 'user',
+        department TEXT DEFAULT '',
+        community_role TEXT DEFAULT 'member',
+        points INTEGER DEFAULT 0,
+        exp INTEGER DEFAULT 0,
+        level INTEGER DEFAULT 1,
         status INTEGER DEFAULT 1,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
@@ -157,6 +162,9 @@ class Database {
         images TEXT DEFAULT '[]',
         like_count INTEGER DEFAULT 0,
         comment_count INTEGER DEFAULT 0,
+        is_pinned INTEGER DEFAULT 0,
+        audit_status TEXT DEFAULT 'approved',
+        reject_reason TEXT DEFAULT '',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id)
       )
@@ -184,6 +192,186 @@ class Database {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (post_id) REFERENCES posts(id),
         FOREIGN KEY (user_id) REFERENCES users(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        type TEXT NOT NULL DEFAULT 'system',
+        title TEXT NOT NULL,
+        content TEXT DEFAULT '',
+        ref_type TEXT DEFAULT '',
+        ref_id INTEGER DEFAULT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS roles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL,
+        label TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        is_system INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS permissions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL,
+        label TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'menu',
+        module TEXT DEFAULT '',
+        parent_id INTEGER DEFAULT NULL,
+        path TEXT DEFAULT '',
+        icon TEXT DEFAULT '',
+        sort INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS role_permissions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        role_id INTEGER NOT NULL,
+        permission_id INTEGER NOT NULL,
+        UNIQUE(role_id, permission_id),
+        FOREIGN KEY (role_id) REFERENCES roles(id),
+        FOREIGN KEY (permission_id) REFERENCES permissions(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS system_settings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        group_name TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT DEFAULT '',
+        label TEXT NOT NULL,
+        type TEXT DEFAULT 'text',
+        options TEXT DEFAULT '',
+        sort INTEGER DEFAULT 0,
+        description TEXT DEFAULT '',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(group_name, key)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS sensitive_words (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        word TEXT UNIQUE NOT NULL,
+        category TEXT DEFAULT 'general',
+        level INTEGER DEFAULT 1,
+        is_active INTEGER DEFAULT 1,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        reporter_id INTEGER NOT NULL,
+        target_type TEXT NOT NULL,
+        target_id INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        status TEXT DEFAULT 'pending',
+        handler_id INTEGER DEFAULT NULL,
+        handle_result TEXT DEFAULT '',
+        handle_time DATETIME DEFAULT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (reporter_id) REFERENCES users(id),
+        FOREIGN KEY (handler_id) REFERENCES users(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        operator_id INTEGER NOT NULL,
+        action TEXT NOT NULL,
+        target_type TEXT NOT NULL,
+        target_id INTEGER DEFAULT NULL,
+        detail TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (operator_id) REFERENCES users(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS checkins (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        checkin_date TEXT NOT NULL,
+        streak INTEGER DEFAULT 1,
+        points_earned INTEGER DEFAULT 0,
+        exp_earned INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, checkin_date),
+        FOREIGN KEY (user_id) REFERENCES users(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS badges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL,
+        label TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        icon TEXT DEFAULT '',
+        category TEXT DEFAULT 'general',
+        condition_type TEXT NOT NULL,
+        condition_value INTEGER DEFAULT 0,
+        points_reward INTEGER DEFAULT 0,
+        exp_reward INTEGER DEFAULT 0,
+        sort INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS user_badges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        badge_id INTEGER NOT NULL,
+        earned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, badge_id),
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (badge_id) REFERENCES badges(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS point_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        action TEXT NOT NULL,
+        points INTEGER DEFAULT 0,
+        exp INTEGER DEFAULT 0,
+        detail TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id)
+      )
+    `);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_user_id INTEGER NOT NULL,
+        to_user_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (from_user_id) REFERENCES users(id),
+        FOREIGN KEY (to_user_id) REFERENCES users(id)
       )
     `);
   }

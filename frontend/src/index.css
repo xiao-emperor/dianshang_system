@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root {
+:root, .light {
   --background: 0 0% 100%;
   --foreground: 222.2 84% 4.9%;
   --card: 0 0% 100%;
@@ -23,6 +23,37 @@
   --radius: 0.5rem;
   --success: 142 76% 36%;
   --warning: 38 92% 50%;
+  --page-bg: #f8f9fc;
+  --sidebar-bg: #ffffff;
+  --topbar-bg: #ffffff;
+}
+
+.dark {
+  --background: 222 47% 6%;
+  --foreground: 210 40% 92%;
+  --card: 222 47% 9%;
+  --card-foreground: 210 40% 92%;
+  --popover: 222 47% 9%;
+  --popover-foreground: 210 40% 92%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 217 33% 14%;
+  --secondary-foreground: 210 40% 92%;
+  --muted: 217 33% 14%;
+  --muted-foreground: 215 20% 55%;
+  --accent: 217 33% 14%;
+  --accent-foreground: 210 40% 92%;
+  --destructive: 0 63% 51%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217 33% 18%;
+  --input: 217 33% 18%;
+  --ring: 224 76% 48%;
+  --radius: 0.5rem;
+  --success: 142 76% 36%;
+  --warning: 38 92% 50%;
+  --page-bg: #0f1117;
+  --sidebar-bg: #151821;
+  --topbar-bg: #151821;
 }
 
 * {
@@ -34,6 +65,7 @@ body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .scrollbar-hide {
@@ -42,4 +74,38 @@ body {
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+/* ── Global loading bar ─────────────────────────────────── */
+.global-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #10b981, #14b8a6, #06b6d4);
+  z-index: 9999;
+  transition: width 0.3s ease;
+}
+
+/* ── Dark mode overrides for common patterns ────────────── */
+.dark .bg-white { background-color: hsl(var(--card)); }
+.dark .bg-gray-50 { background-color: hsl(217 33% 12%); }
+.dark .bg-\[\#f8f9fc\] { background-color: var(--page-bg); }
+.dark .border-gray-100 { border-color: hsl(var(--border)); }
+.dark .border-gray-50 { border-color: hsl(217 33% 14%); }
+.dark .text-gray-900 { color: hsl(210 40% 92%); }
+.dark .text-gray-700 { color: hsl(210 30% 78%); }
+.dark .text-gray-600 { color: hsl(210 25% 68%); }
+.dark .text-gray-500 { color: hsl(215 20% 55%); }
+.dark .text-gray-400 { color: hsl(215 15% 45%); }
+.dark .hover\:bg-gray-50:hover { background-color: hsl(217 33% 14%); }
+.dark .hover\:bg-gray-100:hover { background-color: hsl(217 33% 16%); }
+.dark .focus\:ring-emerald-200:focus { --tw-ring-color: rgba(16,185,129,0.3); }
+.dark input, .dark textarea, .dark select {
+  background-color: hsl(217 33% 12%);
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+.dark input::placeholder, .dark textarea::placeholder {
+  color: hsl(215 15% 40%);
 }
