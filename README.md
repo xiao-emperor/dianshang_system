@@ -130,4 +130,3 @@ FRONTEND_URL=http://localhost:5173
 
 ## 许可证
 
-MIT
